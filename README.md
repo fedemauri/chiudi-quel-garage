@@ -265,7 +265,7 @@ gcloud firestore fields ttls update expire_at --collection-group=garage_monitor 
 | `GET ?action=status` | Home Assistant | `Authorization: Bearer GM_STATUS_TOKEN` |
 | `GET ?action=photo` | pareti-parlanti (iPad in kitchen) | `Authorization: Bearer GM_PHOTO_TOKEN` |
 
-`GM_BLINK_PASSWORD` is not sent to the function any more (only `scripts/setup_blink.py` uses it). Tokens live in 1Password (*Private*: "garage scheduler token", "garage status token", "garage photo token"); the `.env` reads them with `op read` at deploy time.
+`GM_BLINK_PASSWORD` is not sent to the function any more (only `scripts/setup_blink.py` uses it). Tokens live in 1Password (*Homelab*: "Garage - token scheduler", "Garage - token status", "Garage - token foto"); the `.env` reads them with `op read` at deploy time.
 
 **Status endpoint.** Read-only: it reads the Firestore `state` document and returns JSON — no Blink snapshot, no analyzer, no Telegram, no writes:
 
