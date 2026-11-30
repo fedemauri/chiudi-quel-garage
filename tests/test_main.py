@@ -969,7 +969,7 @@ class TestStatusEndpoint:
         store = MagicMock()
         store.get_state.return_value = GarageState(current_status=GarageStatus.CLOSED)
         store.get_usage_stats.return_value = UsageStats(
-            period="2026-12", gemini_calls=12, gemini_input_tokens=3000, gemini_output_tokens=400
+            period="2026_12", gemini_calls=12, gemini_input_tokens=3000, gemini_output_tokens=400
         )
         mock_store_cls.return_value = store
 
@@ -978,7 +978,7 @@ class TestStatusEndpoint:
         data = json.loads(body)
         assert status_code == 200
         assert data["usage"] == {
-            "period": "2026-12",
+            "period": "2026_12",
             "gemini_calls": 12,
             "gemini_input_tokens": 3000,
             "gemini_output_tokens": 400,
