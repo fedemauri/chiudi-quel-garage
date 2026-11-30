@@ -992,6 +992,26 @@ class TestStatusEndpoint:
 
     @patch("garage_monitor.main.Settings")
     @patch("garage_monitor.main.FirestoreStore")
+    def test_status_usage_read_failure_keeps_status(self, mock_store_cls, mock_settings_cls):
+        import json
+
+        mock_settings_cls.return_value = _make_settings(status_token="tok-123")
+        store = MagicMock()
+        store.get_state.return_value = GarageState(current_status=GarageStatus.OPEN)
+        store.get_usage_stats.side_effect = RuntimeError("firestore down")
+        mock_store_cls.return_value = store
+
+        body, status_code, _ = check_garage(self._request("Bearer tok-123"))
+
+        data = json.loads(body)
+        assert status_code == 200
+        assert data["usage"] is None
+        assert data["status"] == "open"
+        for key in ("last_check", "last_change", "consecutive_errors", "muted_until", "stale"):
+            assert key in data
+
+    @patch("garage_monitor.main.Settings")
+    @patch("garage_monitor.main.FirestoreStore")
     def test_stale_when_last_check_old(self, mock_store_cls, mock_settings_cls):
         import json
 
