@@ -939,6 +939,7 @@ class TestStatusEndpoint:
             last_change_time=now - timedelta(minutes=20),
             consecutive_errors=0,
         )
+        store.get_usage_stats.return_value = UsageStats(period="2026_12")
         mock_store_cls.return_value = store
 
         body, status_code, headers = check_garage(self._request("Bearer tok-123"))
@@ -961,6 +962,36 @@ class TestStatusEndpoint:
 
     @patch("garage_monitor.main.Settings")
     @patch("garage_monitor.main.FirestoreStore")
+    def test_status_includes_month_usage(self, mock_store_cls, mock_settings_cls):
+        import json
+
+        mock_settings_cls.return_value = _make_settings(status_token="tok-123")
+        store = MagicMock()
+        store.get_state.return_value = GarageState(current_status=GarageStatus.CLOSED)
+        store.get_usage_stats.return_value = UsageStats(
+            period="2026-12", gemini_calls=12, gemini_input_tokens=3000, gemini_output_tokens=400
+        )
+        mock_store_cls.return_value = store
+
+        body, status_code, _ = check_garage(self._request("Bearer tok-123"))
+
+        data = json.loads(body)
+        assert status_code == 200
+        assert data["usage"] == {
+            "period": "2026-12",
+            "gemini_calls": 12,
+            "gemini_input_tokens": 3000,
+            "gemini_output_tokens": 400,
+            "analyzer": "gemini",
+        }
+        for key in ("status", "last_check", "last_change", "consecutive_errors", "muted_until", "stale"):
+            assert key in data
+        # period queried like increment_usage writes it
+        store.get_usage_stats.assert_called_once_with(datetime.now(timezone.utc).strftime("%Y_%m"))
+        store.increment_usage.assert_not_called()
+
+    @patch("garage_monitor.main.Settings")
+    @patch("garage_monitor.main.FirestoreStore")
     def test_stale_when_last_check_old(self, mock_store_cls, mock_settings_cls):
         import json
 
@@ -970,6 +1001,7 @@ class TestStatusEndpoint:
             current_status=GarageStatus.CLOSED,
             last_check_time=datetime.now(timezone.utc) - timedelta(minutes=STALENESS_MARGIN + 5),
         )
+        store.get_usage_stats.return_value = UsageStats(period="2026_12")
         mock_store_cls.return_value = store
 
         body, status_code, _ = check_garage(self._request("Bearer tok-123"))
@@ -985,6 +1017,7 @@ class TestStatusEndpoint:
         mock_settings_cls.return_value = _make_settings(status_token="tok-123")
         store = MagicMock()
         store.get_state.return_value = None
+        store.get_usage_stats.return_value = UsageStats(period="2026_12")
         mock_store_cls.return_value = store
 
         body, status_code, _ = check_garage(self._request("Bearer tok-123"))
@@ -1042,6 +1075,7 @@ class TestSchedulerToken:
         mock_settings_cls.return_value = _make_settings(scheduler_token="sched-1", status_token="tok-123")
         store = MagicMock()
         store.get_state.return_value = None
+        store.get_usage_stats.return_value = UsageStats(period="2026_12")
         mock_store_cls.return_value = store
         request = MagicMock()
         request.content_type = None

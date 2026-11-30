@@ -293,6 +293,15 @@ def _handle_status_request(request, settings: Settings):
         "muted_until": _iso(state.muted_until),
         "stale": stale,
     }
+    # Month counters for the homelab cost page (same period format as increment_usage)
+    usage = store.get_usage_stats(now.strftime("%Y_%m"))
+    body["usage"] = {
+        "period": usage.period,
+        "gemini_calls": usage.gemini_calls,
+        "gemini_input_tokens": usage.gemini_input_tokens,
+        "gemini_output_tokens": usage.gemini_output_tokens,
+        "analyzer": settings.analyzer,
+    }
     return json.dumps(body), 200, {"Content-Type": "application/json", "Cache-Control": "no-store"}
 
 
